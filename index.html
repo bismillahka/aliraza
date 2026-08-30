@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Next Class</title>
+
+<!-- iOS home screen app behavior -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Next Class">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B0D12">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjQwIiBmaWxsPSIjMEIwRDEyIi8+PHRleHQgeD0iOTAiIHk9IjExMCIgZm9udC1zaXplPSI4NSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0Y1QTYyMyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+TjwvdGV4dD48L3N2Zz4=">
+
+<style>
+  :root{
+    --ink:#0B0D12;
+    --panel:#12151D;
+    --line:#242938;
+    --paper:#F4F1EA;
+    --amber:#F5A623;
+    --amber-dim:#8a651c;
+    --green:#5FBF77;
+    --muted:#6B7280;
+    --text:#E8E6DF;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--ink);
+    color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", Segoe UI, Roboto, sans-serif;
+    overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none;
+  }
+  body{
+    display:flex; flex-direction:column;
+    min-height:100vh;
+    min-height:100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .mono{ font-family: "SF Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  /* header */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding: 22px 22px 0 22px;
+  }
+  .brand{ font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600;}
+  .clock{ font-size:15px; color:var(--muted); }
+
+  /* alerts toggle */
+  .alert-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin: 12px 22px 0 22px;
+    padding:11px 14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  }
+  .alert-bar .label{ font-size:13px; font-weight:600; color:var(--text); }
+  .alert-bar .sub{ font-size:11px; color:var(--muted); margin-top:1px; }
+  .alert-toggle{
+    width:46px; height:27px; border-radius:20px; background:var(--line);
+    border:none; position:relative; flex-shrink:0; cursor:pointer;
+    transition: background .18s ease;
+  }
+  .alert-toggle::after{
+    content:""; position:absolute; top:3px; left:3px; width:21px; height:21px;
+    border-radius:50%; background:var(--paper); transition: transform .18s ease;
+  }
+  .alert-toggle.on{ background:var(--green); }
+  .alert-toggle.on::after{ transform:translateX(19px); }
+
+  /* main board - compact "up next" banner, not the whole screen */
+  .board{
+    padding: 14px 22px 4px 22px;
+  }
+  .eyebrow{
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--amber); font-weight:700; margin-bottom:8px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--amber); }
+  .eyebrow.live{ color:var(--green); }
+  .eyebrow.live .dot{ background:var(--green); animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  .subject{
+    font-size: 28px;
+    line-height:1.1;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    margin:0 0 10px 0;
+    color:var(--paper);
+  }
+  .meta-row{
+    display:flex; flex-wrap:wrap; gap:8px 20px;
+    margin-bottom:16px;
+  }
+  .meta-item{ display:flex; flex-direction:column; gap:2px; }
+  .meta-item .k{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .meta-item .v{ font-size:14px; font-weight:600; color:var(--text); }
+
+  .countdown-wrap{
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  .countdown{
+    font-size: 38px;
+    font-weight:700;
+    color:var(--amber);
+    letter-spacing:-0.01em;
+  }
+  .countdown.live{ color:var(--green); }
+  .countdown-label{
+    font-size:12px; color:var(--muted); margin-top:2px;
+  }
+
+  /* free state */
+  .free-state .subject{ color:var(--muted); font-weight:700; font-size:24px; margin-bottom:0;}
+
+  /* week strip */
+  .strip{
+    display:flex; gap:8px;
+    padding: 4px 22px 18px 22px;
+    overflow-x:auto;
+  }
+  .day-chip{
+    flex:1;
+    text-align:center;
+    padding:10px 4px 8px 4px;
+    border-radius:14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    cursor:pointer;
+    -webkit-user-select:none; user-select:none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .day-chip.today{ border-color:var(--amber); background:rgba(245,166,35,0.08); }
+  .day-chip.selected{ border-color:var(--green); background:rgba(95,191,119,0.1); }
+  .day-chip.selected.today{ border-color:var(--green); background:rgba(95,191,119,0.1); }
+  .day-chip .d{ font-size:10px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  .day-chip.today .d{ color:var(--amber); }
+  .day-chip.selected .d{ color:var(--green); }
+  .day-chip .n{ font-size:15px; font-weight:700; margin-top:4px; }
+  .day-chip .n.off{ color:var(--muted); font-weight:400; }
+
+  /* schedule list */
+  .list{
+    padding: 4px 22px 28px 22px;
+    flex:1;
+  }
+  .list-title{
+    font-size:13px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--paper); font-weight:800; margin-bottom:12px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .list-title .count{
+    font-size:11px; color:var(--ink); background:var(--amber);
+    padding:3px 9px; border-radius:20px; font-weight:800; letter-spacing:0;
+    text-transform:none;
+  }
+  .row{
+    display:flex; align-items:center; gap:14px;
+    padding:14px 14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    margin-bottom:9px;
+    position:relative;
+  }
+  .row.active{ border-color:var(--green); background:rgba(95,191,119,0.08); }
+  .row.done{ opacity:.4; }
+  .row .time{ width:78px; font-size:15.5px; font-weight:700; color:var(--muted); flex-shrink:0; line-height:1.25; }
+  .row.active .time{ color:var(--green); }
+  .row .info{ flex:1; min-width:0; }
+  .row .info .s{ font-size:16px; font-weight:700; }
+  .row .info .t{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .row .room{
+    font-size:12px; font-weight:700; color:var(--amber);
+    background:rgba(245,166,35,0.1);
+    padding:4px 9px; border-radius:8px; flex-shrink:0;
+  }
+  .row.active .room{ color:var(--green); background:rgba(95,191,119,0.12); }
+  .row .badge{
+    position:absolute; top:-8px; left:14px;
+    font-size:9px; letter-spacing:.08em; font-weight:800;
+    color:var(--ink); background:var(--green);
+    padding:2px 7px; border-radius:20px;
+  }
+  .empty-note{
+    font-size:14px; color:var(--muted); text-align:center; padding:22px 0;
+  }
+
+  footer{
+    text-align:center; padding:6px 0 18px 0;
+    font-size:11px; color:#3a3f4d;
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">Ali · A2</div>
+    <div class="clock mono" id="clock">--:--</div>
+  </div>
+
+  <div class="alert-bar">
+    <div>
+      <div class="label">Class alerts</div>
+      <div class="sub">Vibrate 2 min before class starts (app must be open)</div>
+    </div>
+    <button class="alert-toggle" id="alertToggle"></button>
+  </div>
+
+  <div class="board" id="board">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="strip" id="strip"></div>
+
+  <div class="list" id="list"></div>
+
+  <footer>works fully offline · no wifi needed</footer>
+
+<script>
+// ---- SCHEDULE (edit here if a room/time changes) ----
+// day: 0=Sun 1=Mon 2=Tue 3=Wed 4=Thu 5=Fri 6=Sat
+const SCHEDULE = {
+  1: [ // Monday
+    { start:"08:00", end:"09:00", subject:"Law", teacher:"—", room:"—" },
+    { start:"10:00", end:"11:00", subject:"Urdu", teacher:"—", room:"—" },
+    { start:"12:00", end:"13:00", subject:"Business Studies", teacher:"Sir Asif", room:"Room 7" },
+  ],
+  2: [ // Tuesday
+    { start:"08:00", end:"09:00", subject:"English Language", teacher:"Ms. Attiya Rashid", room:"Room 4" },
+    { start:"12:00", end:"13:00", subject:"Business Studies", teacher:"Sir Asif", room:"Room 7" },
+  ],
+  3: [ // Wednesday
+    { start:"09:00", end:"10:00", subject:"English Language", teacher:"Ms. Attiya Rashid", room:"Room 4" },
+    { start:"11:00", end:"12:00", subject:"Business Studies", teacher:"Sir Asif", room:"Room 7" },
+  ],
+  4: [ // Thursday
+    { start:"08:00", end:"09:00", subject:"Law", teacher:"—", room:"—" },
+    { start:"12:00", end:"13:00", subject:"Business Studies", teacher:"Sir Asif", room:"Room 7" },
+  ],
+  5: [ // Friday
+    { start:"08:00", end:"09:00", subject:"Urdu", teacher:"—", room:"—" },
+    { start:"09:00", end:"10:00", subject:"English Language", teacher:"Ms. Attiya Rashid", room:"Room 4" },
+    { start:"12:00", end:"13:00", subject:"Law", teacher:"—", room:"—" },
+  ],
+  6: [], // Saturday
+  0: [], // Sunday
+};
+
+const DAY_LABEL = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+function toMinutes(hhmm){
+  const [h,m] = hhmm.split(":").map(Number);
+  return h*60+m;
+}
+function fmtTime(hhmm){
+  const [h,m] = hhmm.split(":").map(Number);
+  const ampm = h>=12 ? "PM" : "AM";
+  let h12 = h%12; if(h12===0) h12=12;
+  return `${h12}:${String(m).padStart(2,"0")} ${ampm}`;
+}
+function fmtClock(d){
+  let h = d.getHours(), m = d.getMinutes();
+  const ampm = h>=12 ? "PM" : "AM";
+  let h12 = h%12; if(h12===0) h12=12;
+  return `${h12}:${String(m).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")} ${ampm}`;
+}
+function fmtCountdown(totalSeconds){
+  const h = Math.floor(totalSeconds/3600);
+  const m = Math.floor((totalSeconds%3600)/60);
+  const s = totalSeconds%60;
+  if(h>0) return `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  return `${m}:${String(s).padStart(2,"0")}`;
+}
+
+function getNextClassAcrossWeek(now){
+  // search today then following days (up to 7) for the next upcoming or current class
+  for(let offset=0; offset<8; offset++){
+    const d = new Date(now);
+    d.setDate(d.getDate()+offset);
+    const dayNum = d.getDay();
+    const classes = SCHEDULE[dayNum] || [];
+    for(const c of classes){
+      const startD = new Date(d); const [sh,sm]=c.start.split(":").map(Number); startD.setHours(sh,sm,0,0);
+      const endD = new Date(d); const [eh,em]=c.end.split(":").map(Number); endD.setHours(eh,em,0,0);
+      if(offset===0){
+        if(now>=startD && now<endD) return {c, dayNum, offset, startD, endD, status:"live"};
+        if(now<startD) return {c, dayNum, offset, startD, endD, status:"upcoming"};
+      } else {
+        return {c, dayNum, offset, startD, endD, status:"upcoming"};
+      }
+    }
+  }
+  return null;
+}
+
+function render(){
+  const now = new Date();
+  document.getElementById("clock").textContent = fmtClock(now);
+
+  const board = document.getElementById("board");
+  const next = getNextClassAcrossWeek(now);
+
+  if(!next){
+    board.className = "board free-state";
+    board.innerHTML = `
+      <div class="eyebrow"><span class="dot"></span>ALL CLEAR</div>
+      <div class="subject">No classes on the horizon</div>
+    `;
+  } else {
+    const { c, status, startD, endD, offset } = next;
+    const isLive = status==="live";
+    let secsLeft, label;
+    if(isLive){
+      secsLeft = Math.max(0, Math.floor((endD-now)/1000));
+      label = "left in this class";
+    } else {
+      secsLeft = Math.max(0, Math.floor((startD-now)/1000));
+      label = offset===0 ? "until class starts" : `until class · ${DAY_LABEL[next.dayNum]}`;
+    }
+
+    board.className = "board";
+    board.innerHTML = `
+      <div class="eyebrow ${isLive?'live':''}"><span class="dot"></span>${isLive ? "IN PROGRESS" : "UP NEXT"}</div>
+      <div class="subject">${c.subject}</div>
+      <div class="meta-row">
+        <div class="meta-item"><span class="k">Teacher</span><span class="v">${c.teacher}</span></div>
+        <div class="meta-item"><span class="k">Room</span><span class="v">${c.room}</span></div>
+        <div class="meta-item"><span class="k">Time</span><span class="v">${fmtTime(c.start)} – ${fmtTime(c.end)}</span></div>
+      </div>
+      <div class="countdown-wrap">
+        <div class="countdown mono ${isLive?'live':''}">${fmtCountdown(secsLeft)}</div>
+        <div class="countdown-label">${label}</div>
+      </div>
+    `;
+
+    checkAlert(next, now);
+  }
+
+  renderStrip(now);
+  renderList(now);
+}
+
+let selectedDay = new Date().getDay();
+
+function renderStrip(now){
+  const strip = document.getElementById("strip");
+  strip.innerHTML = "";
+  const todayNum = now.getDay();
+  for(let i=0;i<7;i++){
+    const classes = SCHEDULE[i] || [];
+    const div = document.createElement("div");
+    div.className = "day-chip" + (i===todayNum ? " today" : "") + (i===selectedDay ? " selected" : "");
+    div.dataset.day = i;
+    div.innerHTML = `<div class="d">${DAY_LABEL[i]}</div><div class="n ${classes.length? '':'off'}">${classes.length ? classes.length : '—'}</div>`;
+    div.addEventListener("click", ()=>{
+      selectedDay = i;
+      render();
+    });
+    strip.appendChild(div);
+  }
+}
+
+function renderList(now){
+  const list = document.getElementById("list");
+  const todayNum = now.getDay();
+  const dayNum = selectedDay;
+  const isToday = dayNum === todayNum;
+  const classes = SCHEDULE[dayNum] || [];
+  const dayName = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][dayNum];
+  let html = `<div class="list-title"><span>${isToday ? "Today · " : ""}${dayName}</span>${classes.length ? `<span class="count">${classes.length} class${classes.length>1?'es':''}</span>` : ''}</div>`;
+  if(classes.length===0){
+    html += `<div class="empty-note">No classes ${isToday ? "today" : `on ${dayName}`}. ${isToday ? "Enjoy it 🙌" : ""}</div>`;
+  } else {
+    classes.forEach(c=>{
+      let isActive = false, isDone = false;
+      if(isToday){
+        const startD = new Date(now); const [sh,sm]=c.start.split(":").map(Number); startD.setHours(sh,sm,0,0);
+        const endD = new Date(now); const [eh,em]=c.end.split(":").map(Number); endD.setHours(eh,em,0,0);
+        isActive = now>=startD && now<endD;
+        isDone = now>=endD;
+      }
+      html += `
+        <div class="row ${isActive?'active':''} ${isDone?'done':''}">
+          ${isActive ? '<div class="badge">NOW</div>' : ''}
+          <div class="time mono">${fmtTime(c.start)}</div>
+          <div class="info">
+            <div class="s">${c.subject}</div>
+            <div class="t">${c.teacher}</div>
+          </div>
+          <div class="room">${c.room}</div>
+        </div>
+      `;
+    });
+  }
+  list.innerHTML = html;
+}
+
+/* ---------------- ALERTS (foreground only) ----------------
+   iOS home-screen web apps can't wake up in the background without
+   a real push server + internet — that would break the "always offline"
+   requirement. So this fires a vibration + on-screen flash while the
+   app is open and 2 minutes out from a class starting. It's the most
+   iOS gives us without a server in the loop.
+------------------------------------------------------------- */
+let alertsOn = localStorage.getItem("alertsOn") === "1";
+let alertedFor = null; // remembers which class start-time we already buzzed for
+
+const toggleBtn = document.getElementById("alertToggle");
+function paintToggle(){ toggleBtn.classList.toggle("on", alertsOn); }
+paintToggle();
+
+toggleBtn.addEventListener("click", ()=>{
+  alertsOn = !alertsOn;
+  localStorage.setItem("alertsOn", alertsOn ? "1" : "0");
+  paintToggle();
+  if(alertsOn && navigator.vibrate){ navigator.vibrate(80); } // little confirmation buzz
+});
+
+function checkAlert(next, now){
+  if(!alertsOn) return;
+  const { startD, status } = next;
+  if(status !== "upcoming") return;
+  const secsToStart = Math.floor((startD-now)/1000);
+  const key = startD.getTime();
+  if(secsToStart <= 120 && secsToStart > 0 && alertedFor !== key){
+    alertedFor = key;
+    if(navigator.vibrate){ navigator.vibrate([300,120,300,120,300]); }
+    document.title = "⏰ Class starting soon!";
+    setTimeout(()=>{ document.title = "Next Class"; }, 5000);
+  }
+}
+
+render();
+setInterval(render, 1000);
+
+// Prevent iOS rubber-band scroll on standalone app
+document.addEventListener('touchmove', function(e){
+  if (e.scale !== 1) { e.preventDefault(); }
+}, { passive:false });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
